@@ -7,6 +7,12 @@ from torch.nn import Module
 from torch.optim.lr_scheduler import LRScheduler
 import copy
 import os
+
+import shutil
+from torch.utils.tensorboard import SummaryWriter
+import subprocess
+
+ 
 def train_one_epoch(
     dataloader: DataLoader,
     model: Module,
@@ -101,6 +107,23 @@ def valid_model(
 
 
 
+def luanch_tensorboard(log_dir, port=6006):
+        log_dir = os.path.join(log_dir, "logs")
+        if os.path.exists(log_dir):
+            shutil.rmtree(log_dir)
+        writer = SummaryWriter(log_dir=log_dir)
+
+        command = [
+            "tensorboard",
+            "--logdir", log_dir,
+            "--port", str(port),
+            "--reload_interval", "1"
+        ]
+
+        tensorboard_process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(f"Launching TensorBoard at http://localhost:{port}/ ...")
+        return writer , tensorboard_process
+
 
 
 def train_model(
@@ -116,9 +139,15 @@ def train_model(
         device="cuda",
         n_epochs=50,
         save_path=None,
-        patience=5
+        patience=5,
+        tensorboard=False,
 
 ):
+    
+    print(f"Total Parameters of the Model ======> {sum(p.numel() for p in model.parameters()):,} paramaters")
+    if tensorboard:
+        writer , tb_process = luanch_tensorboard(save_path if save_path else "runs", port=6006)
+
     if not isinstance(device , torch.device):
         device = torch.device(device)
     if optimizer_config is None:
@@ -153,6 +182,17 @@ def train_model(
             f"Val RMSE: {val_rmse:.6f} |  "
             f"Average Val Loss: {val_loss:.6f} | "
         )
+        if tensorboard:
+            writer.add_scalar("Loss/Train", train_loss, epoch)
+            writer.add_scalar("Loss/Val", val_loss, epoch)
+            writer.add_scalar("RMSE/Train", train_rmse, epoch)
+            writer.add_scalar("RMSE/Val", val_rmse, epoch)
+
+            for name, param in model.named_parameters():
+                writer.add_histogram(name, param, epoch)
+
+
+            writer.flush()
 
         if val_rmse < best_rmse - min_delta:
             best_rmse = val_rmse

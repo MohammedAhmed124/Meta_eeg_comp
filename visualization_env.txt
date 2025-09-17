@@ -1,0 +1,16 @@
+# Core scientific stack
+numpy
+scipy
+matplotlib
+pandas
+
+# EEG/MEG analysis and visualization
+mne
+
+# Interactive plotting backends
+pyqt5
+pyqtgraph
+
+# Jupyter for interactive exploration
+jupyterlab
+ipympl  # allows matplotlib interactive plots inside Jupyter
