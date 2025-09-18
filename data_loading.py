@@ -29,15 +29,17 @@ from torch.utils.data import ConcatDataset
 from joblib import Parallel, delayed
 all_data = []
 releases = [
-    # "R1" ,
-    # "R2" ,
-    # "R3" ,
-    # "R4" ,
+    "R1" ,
+    "R2" ,
+    "R3" ,
+    "R4" ,
     # "R5" ,
-    # "R6" ,
+    "R6" ,
       "R7" , "R8" , "R9" , "R10" , "R11"
 ]
-for release in releases: 
+l = []
+for release in releases:   
+
     print(f"Processing release: {release}")
     DATA_DIR = Path(f"data/data_{release}")
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -47,7 +49,7 @@ for release in releases:
     dataset_ccd = EEGChallengeDataset(
         task="contrastChangeDetection",
         release=release, cache_dir=DATA_DIR,
-        mini=True
+        mini=False
         )
 
     # raws = Parallel(n_jobs=-1)(
@@ -63,4 +65,24 @@ for release in releases:
             continue
         del dataset
         gc.collect()
+
+    def load_dataset(d):
+        try:
+            data = d.raw
+            del data
+            return 1
+        except Exception as e:
+            print(f"Error loading dataset: {e}")
+            return 0
+
+
+    results = Parallel(n_jobs=-1)(
+        delayed(load_dataset)(d) for d in dataset_ccd.datasets
+    )
+    l.append(sum(results)/len(results))
+    print(f"Loaded {sum(results)} out of {len(results)} datasets successfully.")
+
+print(l)
+
+
         
